@@ -307,3 +307,19 @@ footer {
     width: 100%;
   }
 }
+
+/* API key form */
+.key-form {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.key-form input,
+.key-form button {
+  padding: 10px 14px;
+  font: inherit;
+}

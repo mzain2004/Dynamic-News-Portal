@@ -75,10 +75,9 @@ This project uses the **GNews API** to fetch news articles.
 ### Setting Up API Key
 
 1. Get a free API key from [GNews.io](https://gnews.io/)
-2. Add your API key to `script.js`:
-   ```javascript
-   const API_KEY = 'your_api_key_here';
-   ```
+2. Open the site and paste the key when it asks. It is kept in your browser only.
+
+For local work you can copy `config.example.js` to `config.js` and put the key there instead. `config.js` is git-ignored: never commit a key.
 
 ### API Features Used
 
@@ -110,8 +109,7 @@ This project uses the **GNews API** to fetch news articles.
    ```
 
 3. **Add API Key**
-   - Open `script.js`
-   - Replace `YOUR_API_KEY` with your GNews API key
+   - Paste it on the page when asked, or copy `config.example.js` to `config.js` and add it there
 
 4. **Open in browser**
    ```bash
