@@ -1,4 +1,8 @@
-const API_KEY = "0ac3eac3710b5ecfe5e4b2ca8ae7db28";
+// The key is never in the code: it comes from config.js (not committed), or from the
+// visitor, who is asked for one and has it kept in their own browser.
+const KEY_STORAGE = "gnewsApiKey";
+let apiKey = window.NEWS_CONFIG?.apiKey || localStorage.getItem(KEY_STORAGE) || "";
+
 const SEARCH_URL = "https://gnews.io/api/v4/search";
 const TOP_HEADLINES_URL = "https://gnews.io/api/v4/top-headlines";
 
@@ -25,13 +29,84 @@ function toggleLoader(show) {
 
 // Helper: Show Error
 function showError(message) {
-  newsContainer.innerHTML = `<div class="error-message">${message}</div>`;
+  const box = document.createElement("div");
+  box.className = "error-message";
+  box.textContent = message;
+  newsContainer.replaceChildren(box);
   loadMoreBtn.style.display = "none";
+}
+
+// Helper: Ask for an API key
+function askForKey(message) {
+  showError(message);
+  const form = document.createElement("form");
+  form.className = "key-form";
+  form.innerHTML = `
+    <input type="text" name="key" placeholder="GNews API key" aria-label="GNews API key" autocomplete="off" required />
+    <button type="submit">Save key</button>
+    <a href="https://gnews.io/" target="_blank" rel="noopener noreferrer">Get a free key</a>
+  `;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    apiKey = form.elements.key.value.trim();
+    localStorage.setItem(KEY_STORAGE, apiKey);
+    fetchNews(currentQuery, currentPage, currentCategory);
+  });
+  newsContainer.append(form);
+}
+
+// Helper: Only http(s) links from the API are used
+function safeUrl(url) {
+  return /^https?:\/\//i.test(url || "") ? url : "";
+}
+
+const PLACEHOLDER_IMAGE =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="100%" height="100%" fill="#ddd"/><text x="50%" y="50%" fill="#666" font-family="sans-serif" font-size="18" text-anchor="middle">No image</text></svg>'
+  );
+
+// Article text is set as text, never as HTML
+function createCard(article) {
+  const card = document.createElement("div");
+  card.classList.add("news-card");
+  card.innerHTML = `
+    <div class="img-container"><img loading="lazy" /></div>
+    <div class="news-card-content">
+      <div class="news-meta">
+        <span class="news-source"></span>
+        <span class="news-date"></span>
+      </div>
+      <h3></h3>
+      <p></p>
+      <a target="_blank" rel="noopener noreferrer" class="read-more-btn">Read More &rarr;</a>
+    </div>
+  `;
+  const image = card.querySelector("img");
+  image.alt = article.title;
+  image.onerror = () => {
+    image.onerror = null;
+    image.src = PLACEHOLDER_IMAGE;
+  };
+  image.src = safeUrl(article.image) || PLACEHOLDER_IMAGE;
+  card.querySelector(".news-source").textContent = article.source?.name || "Unknown Source";
+  card.querySelector(".news-date").textContent = article.publishedAt ? formatDate(article.publishedAt) : "";
+  card.querySelector("h3").textContent = article.title;
+  card.querySelector("p").textContent = article.description || "No description available.";
+  const link = card.querySelector("a");
+  if (safeUrl(article.url)) link.href = article.url;
+  else link.remove();
+  return card;
 }
 
 // Fetch and display news
 async function fetchNews(query, page = 1, category = null) {
   if (isLoading) return;
+  if (!apiKey) {
+    loader.style.display = "none";
+    askForKey("Add a GNews API key to load the news.");
+    return;
+  }
   isLoading = true;
   toggleLoader(true);
 
@@ -39,14 +114,23 @@ async function fetchNews(query, page = 1, category = null) {
     let url;
     if (category) {
       // For filters (categories)
-      url = `${TOP_HEADLINES_URL}?topic=${category}&lang=en&country=pk&max=9&page=${page}&apikey=${API_KEY}`;
+      url = `${TOP_HEADLINES_URL}?category=${category}&lang=en&country=pk&max=9&page=${page}&apikey=${encodeURIComponent(apiKey)}`;
     } else {
       // For search
-      url = `${SEARCH_URL}?q=${encodeURIComponent(query)}&lang=en&country=pk&max=9&page=${page}&apikey=${API_KEY}`;
+      url = `${SEARCH_URL}?q=${encodeURIComponent(query)}&lang=en&country=pk&max=9&page=${page}&apikey=${encodeURIComponent(apiKey)}`;
     }
 
     const res = await fetch(url);
     
+    if (res.status === 401) {
+      localStorage.removeItem(KEY_STORAGE);
+      askForKey("GNews did not accept this API key.");
+      return;
+    }
+    if (res.status === 403) {
+      showError("The daily GNews request limit is used up. Please try again tomorrow.");
+      return;
+    }
     if (!res.ok) {
       throw new Error(`Failed to fetch news. Status: ${res.status}`);
     }
@@ -56,31 +140,8 @@ async function fetchNews(query, page = 1, category = null) {
     if (page === 1) newsContainer.innerHTML = ""; // reset on new query
 
     if (data.articles && data.articles.length > 0) {
-      data.articles.forEach((article) => {
-        const card = document.createElement("div");
-        card.classList.add("news-card");
-        
-        const imageSrc = article.image || 'https://via.placeholder.com/300?text=No+Image';
-        const date = article.publishedAt ? formatDate(article.publishedAt) : '';
-        const sourceName = article.source ? article.source.name : 'Unknown Source';
+      newsContainer.append(...data.articles.map(createCard));
 
-        card.innerHTML = `
-          <div class="img-container">
-            <img src="${imageSrc}" alt="${article.title}" onerror="this.src='https://via.placeholder.com/300?text=Image+Error'">
-          </div>
-          <div class="news-card-content">
-            <div class="news-meta">
-              <span class="news-source">${sourceName}</span>
-              <span class="news-date">${date}</span>
-            </div>
-            <h3>${article.title}</h3>
-            <p>${article.description || "No description available."}</p>
-            <a href="${article.url}" target="_blank" class="read-more-btn">Read More &rarr;</a>
-          </div>
-        `;
-        newsContainer.appendChild(card);
-      });
-      
       // Hide load more if no more results (approximate check)
       if (data.articles.length < 9) {
         loadMoreBtn.style.display = "none";
@@ -90,7 +151,7 @@ async function fetchNews(query, page = 1, category = null) {
 
     } else {
       if (page === 1) {
-        showError(`No news found for "${query}".`);
+        showError(category ? "No news found in this category." : `No news found for "${query}".`);
       } else {
         loadMoreBtn.style.display = "none"; // No more pages
       }
