@@ -1,50 +1,73 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Riasat News</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <!-- Header -->
-    <header>
-      <div class="logo">Riasat<span>News</span></div>
-      <nav>
-        <ul>
-          <li><a href="#" data-category="world">World</a></li>
-          <li><a href="#" data-category="business">Business</a></li>
-          <li><a href="#" data-category="technology">Tech</a></li>
-          <li><a href="#" data-category="sports">Sports</a></li>
-          <li><a href="#" data-category="health">Health</a></li>
-        </ul>
-      </nav>
-      <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="Search news..." aria-label="Search news" />
-        <button id="searchBtn">Search</button>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pakistan and world headlines, by section or search.">
+  <meta name="theme-color" content="#0b5d3f">
+  <title>Riasat News</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b5d3f'/%3E%3Cpath d='M9 26V7h8a6 6 0 0 1 0 12H9m8 0 7 7' fill='none' stroke='%23ffc83d' stroke-width='4.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#feed" onclick="document.getElementById('feed').focus(); return false">Skip to stories</a>
+  <header>
+    <div class="bar">
+      <a class="logo" href="#general">Riasat News</a>
+      <p id="today"></p>
+      <form id="search" role="search">
+        <input type="search" name="q" placeholder="Search the news" aria-label="Search the news">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+    <nav aria-label="Sections">
+      <a href="#general">Top stories</a>
+      <a href="#nation">Pakistan</a>
+      <a href="#world">World</a>
+      <a href="#business">Business</a>
+      <a href="#technology">Technology</a>
+      <a href="#sports">Sports</a>
+      <a href="#health">Health</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1 id="heading">Top stories</h1>
+    <section id="panel" role="status" hidden>
+      <h2></h2>
+      <p></p>
+      <form id="key-form" hidden>
+        <label for="key">GNews key</label>
+        <div>
+          <input type="text" id="key" name="key" autocomplete="off" spellcheck="false" required>
+          <button type="submit">Save key</button>
+        </div>
+        <a href="https://gnews.io/register" target="_blank" rel="noopener noreferrer">Create a free key at gnews.io</a>
+      </form>
+      <button type="button" id="retry" hidden>Try again</button>
+    </section>
+    <ul id="feed" tabindex="-1" aria-label="Stories"></ul>
+    <button type="button" id="more" hidden>Show more stories</button>
+  </main>
+
+  <footer>
+    <p>Stories come from <a href="https://gnews.io/">GNews</a> and belong to their publishers.</p>
+  </footer>
+
+  <template id="story">
+    <li class="story">
+      <img alt="" loading="lazy">
+      <div>
+        <h2><a target="_blank" rel="noopener noreferrer"></a></h2>
+        <p class="summary"></p>
+        <p class="meta"><span class="source"></span> <time></time></p>
       </div>
-    </header>
+    </li>
+  </template>
 
-    <!-- Main Content -->
-    <main>
-      <section id="news-container" class="news-grid"></section>
-      
-      <div id="loader" class="loader-container">
-        <div class="loader"></div>
-      </div>
-
-      <div class="load-more-container">
-        <button id="loadMoreBtn" class="load-more">Load More</button>
-      </div>
-    </main>
-
-    <!-- Footer -->
-    <footer>
-      <p>© 2025 RiasatNews | Powered by GNews API</p>
-    </footer>
-
-    <!-- Optional, not committed: copy config.example.js to config.js -->
-    <script src="config.js"></script>
-    <script src="script.js"></script>
-  </body>
+  <!-- Optional, not committed: copy config.example.js to config.js -->
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
 </html>
